@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focus+ Admin | Panel de Control</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carga de Tipografía Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Carga de Font Awesome para iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Configuración de color principal y fuente Poppins -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        // Paleta de colores consistente con la app móvil
+                        'focus-primary': '#14B8A6', // Teal-500
+                        'focus-secondary': '#F4F4F5', // Gray-100 (Fondo ligero)
+                        'focus-dark': '#1F2937', // Gray-800 (Textos y elementos oscuros)
+                        'focus-highlight': '#FDBA74', // Orange-300
+                        'focus-success': '#4ADE80', // Green-400
+                        'focus-error': '#F87171', // Red-400
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+
+        // --- Lógica para Gráficos (Chart.js) ---
+
+// Almacenar las instancias de los gráficos
+let adoptionChartInstance = null;
+let distractionChartInstance = null;
+
+function renderCharts() {
+    // 1. Gráfico de Adopción de Usuarios (Doble Línea: Nuevos Usuarios vs. Usuarios Activos)
+    const adoptionCtx = document.getElementById('adoptionChart');
+    if (adoptionCtx) {
+        // Destruir la instancia anterior si existe (importante al cambiar de vista)
+        if (adoptionChartInstance) {
+            adoptionChartInstance.destroy();
+        }
+
+        // Datos para 12 meses, mostrando la tendencia de crecimiento y nuevos registros
+        const adoptionData = {
+            labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
+            datasets: [
+                {
+                    label: 'Usuarios Activos',
+                    data: [350, 380, 410, 425, 430, 450, 460, 470, 480, 490, 500, 510], // Tendencia creciente y coherente
+                    borderColor: '#14B8A6', // focus-primary (Teal)
+                    backgroundColor: 'rgba(20, 184, 166, 0.1)',
+                    tension: 0.3,
+                    fill: true,
+                },
+                {
+                    label: 'Nuevos Usuarios',
+                    data: [50, 40, 35, 25, 10, 30, 15, 20, 15, 10, 15, 20], // Nuevos registros mensuales
+                    borderColor: '#FDBA74', // focus-highlight (Orange)
+                    backgroundColor: 'rgba(253, 186, 116, 0.1)',
+                    tension: 0.3,
+                    borderDash: [5, 5],
+                    fill: false,
+                }
+            ]
+        };
+
+        adoptionChartInstance = new Chart(adoptionCtx, {
+            type: 'line',
+            data: adoptionData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    title: {
+                        display: false,
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Número de Usuarios'
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // 2. Gráfico de Horas de Distracción por Día (Barra)
+    const distractionCtx = document.getElementById('distractionChart');
+    if (distractionCtx) {
+        // Destruir la instancia anterior si existe
+        if (distractionChartInstance) {
+            distractionChartInstance.destroy();
+        }
+
+        const distractionData = {
+            labels: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+            datasets: [
+                {
+                    label: 'Horas Promedio de Distracción (semanal)',
+                    data: [2.5, 1.8, 3.1, 2.2, 1.5, 0.8, 0.5], // Horas de distracción (más alto a mitad de semana, más bajo el fin de semana)
+                    backgroundColor: [
+                        '#F87171', // Lunes - focus-error
+                        '#F87171', // Martes
+                        '#DC2626', // Miércoles - Un poco más oscuro para el pico
+                        '#F87171', // Jueves
+                        '#F87171', // Viernes
+                        '#FECACA', // Sábado - Ligeramente más suave
+                        '#FECACA'  // Domingo - Ligeramente más suave
+                    ], 
+                    borderColor: '#F87171',
+                    borderWidth: 1,
+                    borderRadius: 5, // Bordes redondeados para estética
+                }
+            ]
+        };
+
+        distractionChartInstance = new Chart(distractionCtx, {
+            type: 'bar',
+            data: distractionData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false,
+                    },
+                    title: {
+                        display: false,
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 4, // Límite superior de horas para una mejor visualización
+                        title: {
+                            display: true,
+                            text: 'Horas Promedio'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    }
+}
+
+// Asegurar que los gráficos se rendericen solo cuando se muestre el dashboard.
+// Modificar la función changeView para llamar a renderCharts si la vista es 'dashboard'.
+const originalChangeView = window.changeView;
+window.changeView = function(viewName) {
+    // Si la función original no existe, definimos un placeholder temporal para evitar errores
+    if (typeof originalChangeView === 'function') {
+        originalChangeView(viewName); // Llama a la función original
+    } else {
+        // En un entorno de desarrollo sin el script completo, esto es un fallback.
+        // En el archivo completo, la función original debe estar definida.
+        document.querySelectorAll('.view').forEach(view => view.classList.add('hidden'));
+        const activeView = document.getElementById(viewName);
+        if (activeView) activeView.classList.remove('hidden');
+    }
+    
+    // Si la vista es 'dashboard', renderiza los gráficos
+    if (viewName === 'dashboard') {
+        // Usar setTimeout para asegurar que el canvas es visible antes de renderizar
+        setTimeout(renderCharts, 10);
+    }
+};
+// Llama a la nueva función de cambio de vista al cargar (incluye renderCharts)
+window.onload = function() {
+    changeView('dashboard');
+};
+    </script>
+    
+    <style>
+        /* Estilos generales para el layout de panel */
+        body {
+            background-color: #F4F4F5; /* Fondo ligero */
+            font-family: 'Poppins', sans-serif;
+            min-height: 100vh;
+        }
+
+        /* Estilo para el botón de acción principal */
+        .action-btn {
+            background-color: #14B8A6;
+            transition: all 0.3s ease;
+        }
+        .action-btn:hover {
+            background-color: #0D9488;
+        }
+
+        /* Estilo para tarjetas de métricas */
+        .metric-card {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: transform 0.3s ease;
+        }
+        .metric-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+
+
+
+<body>
+    <div class="flex h-screen">
+        
+        <!-- BARRA LATERAL (Sidebar) -->
+        <aside id="sidebar" class="w-64 bg-focus-dark text-white p-6 flex flex-col fixed inset-y-0 left-0 transform -translate-x-full md:relative md:translate-x-0 transition duration-200 ease-in-out z-30">
+            
+            <!-- Logo / Título -->
+            <div class="text-3xl font-extrabold mb-10 text-focus-primary">
+                Focus+ <span class="text-white text-sm block -mt-1">Admin</span>
+            </div>
+
+            <!-- Navegación -->
+            <nav class="space-y-3">
+                <a href="#" onclick="changeView('dashboard'); return false;" class="nav-link flex items-center p-3 rounded-lg hover:bg-gray-700 text-focus-primary font-semibold">
+                    <i class="fas fa-chart-line mr-3 text-xl"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" onclick="changeView('users'); return false;" class="nav-link flex items-center p-3 rounded-lg hover:bg-gray-700 text-gray-300">
+                    <i class="fas fa-users mr-3 text-xl"></i>
+                    <span>Usuarios</span>
+                </a>
+                <a href="#" onclick="changeView('rewards'); return false;" class="nav-link flex items-center p-3 rounded-lg hover:bg-gray-700 text-gray-300">
+                    <i class="fas fa-gift mr-3 text-xl"></i>
+                    <span>Recompensas</span>
+                </a>
+                <a href="#" onclick="changeView('settings'); return false;" class="nav-link flex items-center p-3 rounded-lg hover:bg-gray-700 text-gray-300">
+                    <i class="fas fa-cogs mr-3 text-xl"></i>
+                    <span>Configuración</span>
+                </a>
+            </nav>
+
+            <!-- Footer de Sidebar -->
+            <div class="mt-auto pt-6 border-t border-gray-700">
+                <button class="w-full text-left p-3 rounded-lg text-red-400 hover:bg-gray-700 transition-colors">
+                    <i class="fas fa-sign-out-alt mr-3"></i>
+                    Cerrar Sesión
+                </button>
+            </div>
+        </aside>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <div class="flex-1 overflow-y-auto">
+            
+            <!-- Topbar (Móvil y Escritorio) -->
+            <header class="bg-white shadow-md p-4 flex justify-between items-center sticky top-0 z-20">
+                <button id="menu-toggle" class="md:hidden text-focus-dark text-2xl">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <h1 id="page-title" class="text-2xl font-semibold text-focus-dark">Dashboard</h1>
+                
+                <div class="flex items-center space-x-4">
+                    <span class="text-gray-600 hidden sm:inline">Admin Global</span>
+                    <div class="w-10 h-10 bg-focus-primary rounded-full flex items-center justify-center text-white font-bold">AG</div>
+                </div>
+            </header>
+
+            <!-- VISTAS DEL PANEL -->
+            <main id="admin-content" class="p-4 sm:p-8">
+                
+                <!-- VIEW: DASHBOARD (Inicio) -->
+                <div id="dashboard" class="view">
+                    <!-- Resumen de Métricas -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+                        <!-- Métrica 1: Usuarios Activos -->
+                        <div class="metric-card bg-white p-6 rounded-xl border-l-4 border-focus-primary">
+                            <i class="fas fa-users text-3xl text-focus-primary mb-3"></i>
+                            <p class="text-sm font-medium text-gray-500">Usuarios Totales</p>
+                            <p class="text-4xl font-extrabold text-focus-dark mt-1">500</p>
+                            <span class="text-sm text-focus-success font-semibold mt-2 block">+8.5% desde el mes pasado</span>
+                        </div>
+                        
+                        <!-- Métrica 2: Tiempo de Enfoque -->
+                        <div class="metric-card bg-white p-6 rounded-xl border-l-4 border-focus-highlight">
+                            <i class="fas fa-clock text-3xl text-focus-highlight mb-3"></i>
+                            <p class="text-sm font-medium text-gray-500">Horas de Enfoque (30 días)</p>
+                            <p class="text-4xl font-extrabold text-focus-dark mt-1">2,890h</p>
+                            <span class="text-sm text-focus-error font-semibold mt-2 block">-1.2% desde la semana pasada</span>
+                        </div>
+                        
+                        <!-- Métrica 3: Recompensas Canjeadas -->
+                        <div class="metric-card bg-white p-6 rounded-xl border-l-4 border-focus-success">
+                            <i class="fas fa-gift text-3xl text-focus-success mb-3"></i>
+                            <p class="text-sm font-medium text-gray-500">Recompensas Canjeadas</p>
+                            <p class="text-4xl font-extrabold text-focus-dark mt-1">100</p>
+                            <span class="text-sm text-focus-success font-semibold mt-2 block">+15 Canjeadas Hoy</span>
+                        </div>
+                        
+                        <!-- Métrica 4: Apps Bloqueadas -->
+                        <div class="metric-card bg-white p-6 rounded-xl border-l-4 border-focus-error">
+                            <i class="fas fa-ban text-3xl text-focus-error mb-3"></i>
+                            <p class="text-sm font-medium text-gray-500">Apps en Lista Negra</p>
+                            <p class="text-4xl font-extrabold text-focus-dark mt-1">18</p>
+                            <span class="text-sm text-gray-500 font-semibold mt-2 block">Última actualización: Ayer</span>
+                        </div>
+                    </div>
+
+                    <!-- Gráficos y Actividad Reciente -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Tendencia de Adopción (Gráfico real de Tendencia: Nuevos Usuarios vs. Usuarios Activos) -->
+                        <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-lg">
+                            <h3 class="text-xl font-semibold text-focus-dark mb-4">Adopción de Usuarios (Anual)</h3>
+                            <div class="h-80">
+                                <canvas id="adoptionChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Horas de Distracción por Día (NUEVO GRÁFICO) -->
+                        <div class="bg-white p-6 rounded-xl shadow-lg">
+                            <h3 class="text-xl font-semibold text-focus-dark mb-4">Horas de Distracción por Día</h3>
+                            <div class="h-80">
+                                <canvas id="distractionChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Actividad Reciente (Separada para mantener el layout) -->
+                    <div class="mt-6 lg:mt-6">
+                        <div class="bg-white p-6 rounded-xl shadow-lg">
+                            <h3 class="text-xl font-semibold text-focus-dark mb-4">Actividad Reciente</h3>
+                            <ul class="space-y-3">
+                                <li class="text-sm text-gray-700 border-b pb-2 border-gray-100">
+                                    <span class="font-medium text-focus-primary">Jane D.</span> completó una sesión de <span class="font-bold">2h.</span>
+                                </li>
+                                <li class="text-sm text-gray-700 border-b pb-2 border-gray-100">
+                                    <span class="font-medium text-focus-highlight">Guía de Hábitos</span> fue canjeada.
+                                </li>
+                                <li class="text-sm text-gray-700 border-b pb-2 border-gray-100">
+                                    Nuevo usuario <span class="font-medium text-focus-primary">Luis R.</span> se registró.
+                                </li>
+                                <li class="text-sm text-gray-700">
+                                    Se añadió <span class="font-medium text-focus-error">Threads</span> a la lista negra.
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                </div>
+
+                <!-- VIEW: USUARIOS (Gestión) -->
+                <div id="users" class="view hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-3xl font-bold text-focus-dark">Gestión de Usuarios</h2>
+                        <button class="action-btn text-white px-4 py-2 rounded-lg font-semibold hover:bg-focus-dark transition-colors">
+                            <i class="fas fa-plus mr-2"></i> Nuevo Usuario
+                        </button>
+                    </div>
+
+                    <!-- Filtros y Búsqueda -->
+                    <div class="bg-white p-4 rounded-xl shadow-lg mb-6 flex space-x-4">
+                        <input type="text" placeholder="Buscar por Nombre o Email..." class="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-focus-primary focus:border-focus-primary">
+                        <select class="p-3 border border-gray-300 rounded-lg">
+                            <option>Filtrar por Status</option>
+                            <option>Activo</option>
+                            <option>Inactivo</option>
+                            <option>Bloqueado</option>
+                        </select>
+                    </div>
+
+                    <!-- Tabla de Usuarios (Mock) -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead>
+                                <tr class="text-left text-xs font-semibold uppercase tracking-wider text-gray-500 bg-focus-secondary">
+                                    <th class="p-3 rounded-tl-lg">Nombre</th>
+                                    <th class="p-3">Email</th>
+                                    <th class="p-3 text-center">Horas Focus</th>
+                                    <th class="p-3 text-center">Monedas</th>
+                                    <th class="p-3 text-center rounded-tr-lg">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                <tr class="hover:bg-gray-50 transition-colors">
+                                    <td class="p-3 font-medium text-gray-900">Alex Fernandez</td>
+                                    <td class="p-3 text-gray-600">alex.f@ejemplo.com</td>
+                                    <td class="p-3 text-center font-mono">150h 30m</td>
+                                    <td class="p-3 text-center font-mono">1,250</td>
+                                    <td class="p-3 text-center space-x-2">
+                                        <button class="text-focus-primary hover:text-focus-primary/80"><i class="fas fa-edit"></i></button>
+                                        <button class="text-focus-error hover:text-focus-error/80"><i class="fas fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-gray-50 transition-colors">
+                                    <td class="p-3 font-medium text-gray-900">Diana Morales</td>
+                                    <td class="p-3 text-gray-600">diana.m@ejemplo.com</td>
+                                    <td class="p-3 text-center font-mono">205h 45m</td>
+                                    <td class="p-3 text-center font-mono">2,100</td>
+                                    <td class="p-3 text-center space-x-2">
+                                        <button class="text-focus-primary hover:text-focus-primary/80"><i class="fas fa-edit"></i></button>
+                                        <button class="text-focus-error hover:text-focus-error/80"><i class="fas fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-gray-50 transition-colors">
+                                    <td class="p-3 font-medium text-gray-900">Eduardo Rojas</td>
+                                    <td class="p-3 text-gray-600">eduardo.r@ejemplo.com</td>
+                                    <td class="p-3 text-center font-mono">80h 10m</td>
+                                    <td class="p-3 text-center font-mono">500</td>
+                                    <td class="p-3 text-center space-x-2">
+                                        <button class="text-focus-primary hover:text-focus-primary/80"><i class="fas fa-edit"></i></button>
+                                        <button class="text-focus-error hover:text-focus-error/80"><i class="fas fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-gray-50 transition-colors">
+                                    <td class="p-3 font-medium text-gray-900">Lluliza Bacaya</td>
+                                    <td class="p-3 text-gray-600">lluliza.b@ejemplo.com</td>
+                                    <td class="p-3 text-center font-mono">35h 20m</td>
+                                    <td class="p-3 text-center font-mono">300</td>
+                                    <td class="p-3 text-center space-x-2">
+                                        <button class="text-focus-primary hover:text-focus-primary/80"><i class="fas fa-edit"></i></button>
+                                        <button class="text-focus-error hover:text-focus-error/80"><i class="fas fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-gray-50 transition-colors">
+                                    <td class="p-3 font-medium text-gray-900">Sofia Toscano</td>
+                                    <td class="p-3 text-gray-600">sofia.t@ejemplo.com</td>
+                                    <td class="p-3 text-center font-mono">10h 05m</td>
+                                    <td class="p-3 text-center font-mono">100</td>
+                                    <td class="p-3 text-center space-x-2">
+                                        <button class="text-focus-primary hover:text-focus-primary/80"><i class="fas fa-edit"></i></button>
+                                        <button class="text-focus-error hover:text-focus-error/80"><i class="fas fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- VIEW: RECOMPENSAS (Gestión de tienda) -->
+                <div id="rewards" class="view hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-3xl font-bold text-focus-dark">Gestión de Recompensas</h2>
+                        <button class="action-btn text-white px-4 py-2 rounded-lg font-semibold hover:bg-focus-dark transition-colors">
+                            <i class="fas fa-plus mr-2"></i> Añadir Recompensa
+                        </button>
+                    </div>
+
+                    <!-- Lista de Recompensas (Grid) -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                        
+                        <!-- Recompensa 1: Tarde Libre -->
+                        <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-100 metric-card">
+                            <div class="p-4 flex items-start">
+                                <i class="fas fa-sun text-3xl text-focus-highlight mr-4 mt-1"></i>
+                                <div>
+                                    <p class="font-semibold text-gray-800 text-lg">Tarde Libre</p>
+                                    <p class="text-sm text-gray-500">Categoría: Personal</p>
+                                </div>
+                            </div>
+                            <div class="px-4 pb-4 border-t border-gray-100 pt-3 flex justify-between items-center">
+                                <span class="text-xl font-bold text-focus-primary">1200 <i class="fas fa-coins text-yellow-500 text-lg ml-1"></i></span>
+                                <div class="space-x-2">
+                                    <button class="text-focus-primary hover:text-focus-primary/80"><i class="fas fa-edit"></i></button>
+                                    <button class="text-focus-error hover:text-focus-error/80"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recompensa 2: Vale de Café Premium -->
+                        <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-100 metric-card">
+                            <div class="p-4 flex items-start">
+                                <i class="fas fa-coffee text-3xl text-focus-primary mr-4 mt-1"></i>
+                                <div>
+                                    <p class="font-semibold text-gray-800 text-lg">Vale de Café Premium</p>
+                                    <p class="text-sm text-gray-500">Categoría: Bebida</p>
+                                </div>
+                            </div>
+                            <div class="px-4 pb-4 border-t border-gray-100 pt-3 flex justify-between items-center">
+                                <span class="text-xl font-bold text-focus-primary">350 <i class="fas fa-coins text-yellow-500 text-lg ml-1"></i></span>
+                                <div class="space-x-2">
+                                    <button class="text-focus-primary hover:text-focus-primary/80"><i class="fas fa-edit"></i></button>
+                                    <button class="text-focus-error hover:text-focus-error/80"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recompensa 3: Suscripción a Cursos -->
+                        <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-100 metric-card">
+                            <div class="p-4 flex items-start">
+                                <i class="fas fa-graduation-cap text-3xl text-indigo-500 mr-4 mt-1"></i>
+                                <div>
+                                    <p class="font-semibold text-gray-800 text-lg">Suscripción a Cursos (1 mes)</p>
+                                    <p class="text-sm text-gray-500">Categoría: Educativo</p>
+                                </div>
+                            </div>
+                            <div class="px-4 pb-4 border-t border-gray-100 pt-3 flex justify-between items-center">
+                                <span class="text-xl font-bold text-focus-primary">2500 <i class="fas fa-coins text-yellow-500 text-lg ml-1"></i></span>
+                                <div class="space-x-2">
+                                    <button class="text-focus-primary hover:text-focus-primary/80"><i class="fas fa-edit"></i></button>
+                                    <button class="text-focus-error hover:text-focus-error/80"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recompensa 4: Curso a Libre Elección -->
+                        <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-100 metric-card">
+                            <div class="p-4 flex items-start">
+                                <i class="fas fa-scroll text-3xl text-purple-500 mr-4 mt-1"></i>
+                                <div>
+                                    <p class="font-semibold text-gray-800 text-lg">Curso a Libre Elección</p>
+                                    <p class="text-sm text-gray-500">Categoría: Premium</p>
+                                </div>
+                            </div>
+                            <div class="px-4 pb-4 border-t border-gray-100 pt-3 flex justify-between items-center">
+                                <span class="text-xl font-bold text-focus-primary">5000 <i class="fas fa-coins text-yellow-500 text-lg ml-1"></i></span>
+                                <div class="space-x-2">
+                                    <button class="text-focus-primary hover:text-focus-primary/80"><i class="fas fa-edit"></i></button>
+                                    <button class="text-focus-error hover:text-focus-error/80"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recompensa 5: Vale de 1 hamburguesa simple en Bembos -->
+                        <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-100 metric-card">
+                            <div class="p-4 flex items-start">
+                                <i class="fas fa-burger text-3xl text-orange-600 mr-4 mt-1"></i>
+                                <div>
+                                    <p class="font-semibold text-gray-800 text-lg">1 Hamburguesa Simple - Bembos</p>
+                                    <p class="text-sm text-gray-500">Categoría: Comida</p>
+                                </div>
+                            </div>
+                            <div class="px-4 pb-4 border-t border-gray-100 pt-3 flex justify-between items-center">
+                                <span class="text-xl font-bold text-focus-primary">800 <i class="fas fa-coins text-yellow-500 text-lg ml-1"></i></span>
+                                <div class="space-x-2">
+                                    <button class="text-focus-primary hover:text-focus-primary/80"><i class="fas fa-edit"></i></button>
+                                    <button class="text-focus-error hover:text-focus-error/80"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Recompensa 6: Vale de 4 hamburguesas hawaiana en Bembos -->
+                        <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-100 metric-card">
+                            <div class="p-4 flex items-start">
+                                <i class="fas fa-burger text-3xl text-pink-500 mr-4 mt-1"></i>
+                                <div>
+                                    <p class="font-semibold text-gray-800 text-lg">4 Hamburguesas Hawaiana - Bembos</p>
+                                    <p class="text-sm text-gray-500">Categoría: Comida/Familiar</p>
+                                </div>
+                            </div>
+                            <div class="px-4 pb-4 border-t border-gray-100 pt-3 flex justify-between items-center">
+                                <span class="text-xl font-bold text-focus-primary">2800 <i class="fas fa-coins text-yellow-500 text-lg ml-1"></i></span>
+                                <div class="space-x-2">
+                                    <button class="text-focus-primary hover:text-focus-primary/80"><i class="fas fa-edit"></i></button>
+                                    <button class="text-focus-error hover:text-focus-error/80"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recompensa 7: Vale de descuento de 50% en Papa Johns -->
+                        <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-100 metric-card">
+                            <div class="p-4 flex items-start">
+                                <i class="fas fa-pizza-slice text-3xl text-red-600 mr-4 mt-1"></i>
+                                <div>
+                                    <p class="font-semibold text-gray-800 text-lg">50% Desc. en Papa Johns</p>
+                                    <p class="text-sm text-gray-500">Categoría: Descuento</p>
+                                </div>
+                            </div>
+                            <div class="px-4 pb-4 border-t border-gray-100 pt-3 flex justify-between items-center">
+                                <span class="text-xl font-bold text-focus-primary">600 <i class="fas fa-coins text-yellow-500 text-lg ml-1"></i></span>
+                                <div class="space-x-2">
+                                    <button class="text-focus-primary hover:text-focus-primary/80"><i class="fas fa-edit"></i></button>
+                                    <button class="text-focus-error hover:text-focus-error/80"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recompensa 8: Valde descuento de 50% en Don Belisario -->
+                        <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-100 metric-card">
+                            <div class="p-4 flex items-start">
+                                <i class="fas fa-drumstick-bite text-3xl text-yellow-600 mr-4 mt-1"></i>
+                                <div>
+                                    <p class="font-semibold text-gray-800 text-lg">50% Desc. en Don Belisario</p>
+                                    <p class="text-sm text-gray-500">Categoría: Descuento</p>
+                                </div>
+                            </div>
+                            <div class="px-4 pb-4 border-t border-gray-100 pt-3 flex justify-between items-center">
+                                <span class="text-xl font-bold text-focus-primary">600 <i class="fas fa-coins text-yellow-500 text-lg ml-1"></i></span>
+                                <div class="space-x-2">
+                                    <button class="text-focus-primary hover:text-focus-primary/80"><i class="fas fa-edit"></i></button>
+                                    <button class="text-focus-error hover:text-focus-error/80"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: CONFIGURACIÓN (Ajustes del sistema) -->
+                <div id="settings" class="view hidden">
+                    <h2 class="text-3xl font-bold text-focus-dark mb-8">Configuración del Sistema</h2>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <!-- Ajustes de Bloqueo de Apps -->
+                        <div class="bg-white p-6 rounded-xl shadow-lg">
+                            <h3 class="text-xl font-semibold text-focus-dark mb-4 border-b pb-2">Apps de Distracción Global</h3>
+                            <div class="space-y-4">
+                                <!-- Elemento de configuración -->
+                                <div class="flex items-center justify-between">
+                                    <span class="text-gray-700">Añadir app:</span>
+                                    <div class="flex space-x-2">
+                                        <input type="text" placeholder="Ej: Twitter" class="p-2 border border-gray-300 rounded-lg w-32">
+                                        <button class="bg-focus-primary text-white p-2 rounded-lg text-sm hover:bg-focus-dark"><i class="fas fa-plus"></i></button>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-gray-700">Apps en lista:</span>
+                                    <div class="space-x-2">
+                                        <span class="bg-red-100 text-red-700 px-3 py-1 rounded-full text-sm">Instagram <i class="fas fa-times ml-1 cursor-pointer"></i></span>
+                                        <span class="bg-red-100 text-red-700 px-3 py-1 rounded-full text-sm">TikTok <i class="fas fa-times ml-1 cursor-pointer"></i></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Ajustes de Recompensas y Monedas -->
+                        <div class="bg-white p-6 rounded-xl shadow-lg">
+                            <h3 class="text-xl font-semibold text-focus-dark mb-4 border-b pb-2">Economía (Monedas)</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <label class="text-gray-700">Monedas por Hora de Enfoque:</label>
+                                    <input type="number" value="100" class="w-20 p-2 border border-gray-300 rounded-lg text-right focus:ring-focus-primary focus:border-focus-primary">
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <label class="text-gray-700">Monedas por Logro Nivel 1:</label>
+                                    <input type="number" value="250" class="w-20 p-2 border border-gray-300 rounded-lg text-right focus:ring-focus-primary focus:border-focus-primary">
+                                </div>
+                                <button class="action-btn text-white px-4 py-2 rounded-lg font-semibold w-full mt-4">
+                                    <i class="fas fa-save mr-2"></i> Guardar Cambios
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const sidebar = document.getElementById('sidebar');
+        const menuToggle = document.getElementById('menu-toggle');
+        const adminContent = document.getElementById('admin-content');
+        const navLinks = document.querySelectorAll('.nav-link');
+        const pageTitle = document.getElementById('page-title');
+
+        /**
+         * Muestra la vista seleccionada en el panel de administración.
+         * @param {string} viewName - El ID de la vista a mostrar (e.g., 'dashboard', 'users').
+         */
+        function changeView(viewName) {
+            // Ocultar todas las vistas
+            document.querySelectorAll('.view').forEach(view => {
+                view.classList.add('hidden');
+            });
+            
+            // Mostrar la vista activa
+            const activeView = document.getElementById(viewName);
+            if (activeView) {
+                activeView.classList.remove('hidden');
+            }
+
+            // Actualizar la clase de enlace activo en el sidebar
+            navLinks.forEach(link => {
+                link.classList.remove('text-focus-primary', 'font-semibold');
+                link.classList.add('text-gray-300');
+                if (link.getAttribute('onclick').includes(`'${viewName}'`)) {
+                    link.classList.add('text-focus-primary', 'font-semibold');
+                    link.classList.remove('text-gray-300');
+                }
+            });
+
+            // Actualizar el título de la página
+            const titleMap = {
+                'dashboard': 'Dashboard',
+                'users': 'Gestión de Usuarios',
+                'rewards': 'Gestión de Recompensas',
+                'settings': 'Configuración del Sistema'
+            };
+            pageTitle.textContent = titleMap[viewName] || 'Focus+ Admin';
+
+            // Ocultar la barra lateral en móvil después de la selección
+            if (window.innerWidth < 768) {
+                sidebar.classList.add('-translate-x-full');
+            }
+            
+            // Desplazar al inicio del contenido principal
+            adminContent.scrollTop = 0;
+            
+            // Llamar a la lógica de renderizado de gráficos si es el dashboard
+            if (viewName === 'dashboard') {
+                setTimeout(renderCharts, 10);
+            }
+        }
+
+        // Toggle del menú en dispositivos móviles
+        menuToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('-translate-x-full');
+        });
+
+        // Cierra la sidebar si se hace clic fuera de ella en móvil
+        adminContent.addEventListener('click', () => {
+            if (window.innerWidth < 768 && !sidebar.classList.contains('-translate-x-full')) {
+                 sidebar.classList.add('-translate-x-full');
+            }
+        });
+
+        // Inicialización
+        window.onload = function() {
+            // Muestra el dashboard al cargar
+            changeView('dashboard');
+        };
+    </script>
+</body>
+</html>
